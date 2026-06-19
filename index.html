@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Корпоративные Финансы — Квиз</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-bg: #0d0d1a;
+    --color-surface: #1a1a2e;
+    --color-surface-2: #16213e;
+    --color-primary: #e94560;
+    --color-primary-glow: rgba(233,69,96,0.4);
+    --color-success: #4ade80;
+    --color-success-glow: rgba(74,222,128,0.4);
+    --color-door-a: #3b82f6;
+    --color-door-b: #f59e0b;
+    --color-text: #e2e8f0;
+    --color-text-muted: #94a3b8;
+    --color-wall: #2d3561;
+    --color-floor: #1e293b;
+    --color-hero: #818cf8;
+    --font-game: 'Press Start 2P', monospace;
+    --font-body: 'Inter', sans-serif;
+    --transition: 200ms cubic-bezier(0.16,1,0.3,1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  canvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+  }
+  .ui-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  /* ===================== SCREENS ===================== */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    background: rgba(13,13,26,0.95);
+    backdrop-filter: blur(8px);
+    padding: 24px;
+    text-align: center;
+  }
+  .screen.hidden { display: none; }
+
+  .logo-title {
+    font-family: var(--font-game);
+    font-size: clamp(12px, 2.5vw, 22px);
+    color: var(--color-primary);
+    text-shadow: 0 0 20px var(--color-primary-glow);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .logo-sub {
+    font-size: clamp(10px, 1.5vw, 14px);
+    color: var(--color-text-muted);
+    font-family: var(--font-game);
+    margin-bottom: 32px;
+  }
+  .hero-art {
+    width: clamp(80px, 15vw, 140px);
+    height: clamp(80px, 15vw, 140px);
+    margin-bottom: 24px;
+  }
+  .btn {
+    font-family: var(--font-game);
+    font-size: clamp(8px, 1.2vw, 12px);
+    padding: 14px 28px;
+    border: 2px solid var(--color-primary);
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--transition);
+    pointer-events: all;
+    text-transform: uppercase;
+  }
+  .btn:hover {
+    background: var(--color-primary);
+    color: white;
+    box-shadow: 0 0 24px var(--color-primary-glow);
+    transform: scale(1.04);
+  }
+  .btn-success {
+    border-color: var(--color-success);
+    color: var(--color-success);
+  }
+  .btn-success:hover {
+    background: var(--color-success);
+    color: #0d0d1a;
+    box-shadow: 0 0 24px var(--color-success-glow);
+  }
+  .instructions {
+    font-size: clamp(10px, 1.5vw, 13px);
+    color: var(--color-text-muted);
+    line-height: 1.8;
+    max-width: 480px;
+    margin-bottom: 28px;
+  }
+  .instructions span { color: var(--color-text); font-weight: 600; }
+  /* ---- HUD ---- */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 15;
+    background: linear-gradient(to bottom, rgba(13,13,26,0.9) 0%, transparent 100%);
+  }
+  .hud-left {
+    font-family: var(--font-game);
+    font-size: clamp(8px, 1.2vw, 11px);
+    color: var(--color-text-muted);
+  }
+  .hud-left .q-num { color: var(--color-primary); font-size: clamp(10px,1.8vw,16px); }
+  .lives {
+    font-family: var(--font-game);
+    font-size: clamp(12px, 2vw, 18px);
+    color: var(--color-primary);
+  }
+  /* ---- Win screen extras ---- */
+  .trophy {
+    font-size: 64px;
+    margin-bottom: 16px;
+    animation: bounce 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-12px); }
+  }
+  .confetti-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 19;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -20px;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+  .score-badge {
+    font-family: var(--font-game);
+    font-size: clamp(10px, 1.6vw, 14px);
+    color: var(--color-success);
+    background: rgba(74,222,128,0.1);
+    border: 1px solid rgba(74,222,128,0.3);
+    border-radius: 8px;
+    padding: 10px 20px;
+    margin: 12px 0 24px;
+  }
+  /* ---- Feedback overlay ---- */
+  #feedback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #feedback.show { opacity: 1; }
+  .feedback-icon {
+    font-size: clamp(48px, 8vw, 80px);
+    animation: pop 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes pop {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  .feedback-text {
+    font-family: var(--font-game);
+    font-size: clamp(10px, 2vw, 16px);
+    margin-top: 12px;
+    text-align: center;
+    max-width: 400px;
+  }
+  /* ---- Explanation tooltip on canvas ---- */
+  #explanation {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(480px, 90vw);
+    background: rgba(26,26,46,0.96);
+    border: 1px solid rgba(233,69,96,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: clamp(10px, 1.4vw, 13px);
+    color: var(--color-text);
+    text-align: center;
+    pointer-events: all;
+    z-index: 30;
+    display: none;
+  }
+  #explanation.visible { display: block; }
+  #explanation .exp-label {
+    font-family: var(--font-game);
+    font-size: clamp(7px, 1vw, 9px);
+    color: var(--color-text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  /* Mobile controls */
+  #mobile-controls {
+    display: none;
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 12px;
+    z-index: 15;
+    pointer-events: all;
+  }
+  @media (max-width: 768px) or (pointer: coarse) {
+    #mobile-controls { display: flex; }
+  }
+  .mob-btn {
+    width: 60px; height: 60px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.5);
+    color: var(--color-text);
+    border-radius: 12px;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: all;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mob-btn:active { background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+
+<!-- ======================== SCREENS ======================== -->
+<div id="screen-start" class="screen">
+  <svg class="hero-art" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- pixel hero body -->
+    <rect x="38" y="12" width="24" height="22" rx="4" fill="#818cf8"/>
+    <rect x="42" y="18" width="6" height="6" rx="1" fill="#0d0d1a"/>
+    <rect x="52" y="18" width="6" height="6" rx="1" fill="#0d0d1a"/>
+    <rect x="42" y="28" width="16" height="3" rx="1" fill="#c7d2fe" opacity="0.5"/>
+    <rect x="30" y="34" width="40" height="30" rx="4" fill="#818cf8"/>
+    <rect x="34" y="38" width="12" height="22" rx="3" fill="#6366f1"/>
+    <rect x="54" y="38" width="12" height="22" rx="3" fill="#6366f1"/>
+    <rect x="20" y="34" width="12" height="28" rx="5" fill="#818cf8"/>
+    <rect x="68" y="34" width="12" height="28" rx="5" fill="#818cf8"/>
+    <!-- sword -->
+    <rect x="78" y="22" width="4" height="28" rx="2" fill="#fcd34d"/>
+    <rect x="74" y="34" width="12" height="4" rx="2" fill="#9ca3af"/>
+    <!-- shield emblem -->
+    <rect x="36" y="40" width="10" height="12" rx="2" fill="#e94560"/>
+    <text x="38" y="51" font-size="8" fill="white" font-family="monospace">₸</text>
+    <!-- legs -->
+    <rect x="36" y="64" width="10" height="18" rx="3" fill="#4b5563"/>
+    <rect x="54" y="64" width="10" height="18" rx="3" fill="#4b5563"/>
+    <rect x="34" y="79" width="14" height="6" rx="2" fill="#6b7280"/>
+    <rect x="52" y="79" width="14" height="6" rx="2" fill="#6b7280"/>
+  </svg>
+  <div class="logo-title">КОРПОРАТИВНЫЕ<br>ФИНАНСЫ</div>
+  <div class="logo-sub">КВЕСТ-ИГРА</div>
+  <p class="instructions">
+    Твой герой встречает <span>стены с вопросами</span> и две двери.<br>
+    Выбери правильный ответ чтобы пройти дальше.<br><br>
+    <span>← →</span> двигаться · <span>W / ↑</span> прыгнуть · нажми на дверь или <span>Enter</span>
+  </p>
+  <button class="btn" id="btn-start">► НАЧАТЬ ИГРУ</button>
+</div>
+
+<div id="screen-gameover" class="screen hidden">
+  <div style="font-size:56px;margin-bottom:16px;">💀</div>
+  <div class="logo-title" style="color:#f87171;">ИГРА ОКОНЧЕНА</div>
+  <div id="gameover-msg" style="color:var(--color-text-muted);font-size:13px;max-width:400px;margin:16px 0 24px;line-height:1.7;"></div>
+  <button class="btn" id="btn-restart">↺ ПОПРОБОВАТЬ СНОВА</button>
+</div>
+
+<div id="screen-win" class="screen hidden">
+  <div class="confetti-container" id="confetti"></div>
+  <div class="trophy">🏆</div>
+  <div class="logo-title" style="color:var(--color-success);text-shadow:0 0 20px var(--color-success-glow);">
+    ПОЗДРАВЛЯЕМ!
+  </div>
+  <div style="font-size:13px;color:var(--color-text-muted);margin:8px 0 4px;">Ты ответил правильно на все вопросы!</div>
+  <div class="score-badge" id="win-score">Результат: 7/7</div>
+  <p style="font-size:12px;color:var(--color-text-muted);max-width:400px;margin-bottom:24px;line-height:1.8;">
+    Ты — настоящий специалист по корпоративным финансам!<br>
+    Теперь твой герой готов покорить любой рынок капитала. 🎓
+  </p>
+  <button class="btn btn-success" id="btn-play-again">► ИГРАТЬ СНОВА</button>
+</div>
+
+<!-- ======================== GAME CANVAS ======================== -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- ======================== HUD ======================== -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    ВОПРОС <span class="q-num" id="hud-qnum">1/7</span>
+  </div>
+  <div class="lives" id="hud-lives">❤️</div>
+</div>
+
+<!-- Feedback overlay -->
+<div id="feedback">
+  <div class="feedback-icon" id="fb-icon">✅</div>
+  <div class="feedback-text" id="fb-text"></div>
+</div>
+
+<!-- Explanation box -->
+<div id="explanation">
+  <div class="exp-label">Объяснение</div>
+  <span id="exp-text"></span>
+</div>
+
+<!-- Mobile controls -->
+<div id="mobile-controls">
+  <button class="mob-btn" id="mob-left">◀</button>
+  <button class="mob-btn" id="mob-jump">▲</button>
+  <button class="mob-btn" id="mob-right">▶</button>
+</div>
+
+<script>
+// ============================================================
+// QUESTIONS DATA (7 questions from the presentation)
+// ============================================================
+const QUESTIONS = [
+  {
+    q: "Что изучают корпоративные финансы?",
+    a: "Формирование, распределение и использование денежных ресурсов компании",
+    b: "Психологию трейдеров на бирже",
+    correct: "a",
+    explain: "Корпоративные финансы изучают процессы формирования, распределения и использования денежных ресурсов компании для достижения её целей."
+  },
+  {
+    q: "Что такое принцип самоокупаемости в корпоративных финансах?",
+    a: "Государство покрывает все расходы предприятия",
+    b: "Предприятие самостоятельно покрывает свои расходы из доходов",
+    correct: "b",
+    explain: "Принцип самостоятельности и самоокупаемости означает, что предприятие ведёт деятельность за счёт собственных ресурсов и доходов."
+  },
+  {
+    q: "Горизонтальная корпоративная структура — это:",
+    a: "Объединение предприятий одной отрасли для усиления рыночных позиций",
+    b: "Интеграция по цепочке поставок от сырья до потребителя",
+    correct: "a",
+    explain: "Горизонтальная форма — объединение предприятий одной отрасли для снижения конкуренции и усиления рыночных позиций."
+  },
+  {
+    q: "Какие организационно-правовые формы используются в корпоративных финансах Казахстана?",
+    a: "Только частные фонды и кооперативы",
+    b: "ТОО, АО и государственные предприятия",
+    correct: "b",
+    explain: "В Казахстане основные формы: ТОО (товарищества с ограниченной ответственностью), АО (акционерные общества) и государственные предприятия."
+  },
+  {
+    q: "Что позволяет компании выход на рынок капитала?",
+    a: "Привлечение долгосрочных ресурсов от широкого круга инвесторов",
+    b: "Полностью избавиться от налоговых обязательств",
+    correct: "a",
+    explain: "Рынок капитала — ключевой инструмент для привлечения долгосрочных финансовых ресурсов: через акции, облигации и прямые инвестиции."
+  },
+  {
+    q: "Какое направление финансовой политики отвечает за распределение прибыли акционерам?",
+    a: "Политика управления затратами",
+    b: "Дивидендная политика",
+    correct: "b",
+    explain: "Дивидендная политика определяет порядок распределения прибыли между акционерами и реинвестированием в развитие компании."
+  },
+  {
+    q: "Какова главная задача финансовых служб корпорации?",
+    a: "Маркетинговые исследования рынка",
+    b: "Комплексное управление денежными ресурсами предприятия",
+    correct: "b",
+    explain: "Финансовые службы обеспечивают планирование, управление денежными потоками, анализ финансовых результатов и подготовку отчётности."
+  }
+];
+
+// ============================================================
+// GAME ENGINE
+// ============================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); if (gameState === 'playing') drawScene(); });
+
+// --- State ---
+let gameState = 'start'; // start | playing | gameover | win
+let currentQ = 0;
+let score = 0;
+
+// --- Player ---
+const HERO_W = 32, HERO_H = 48;
+const GRAVITY = 1400; // px/s²
+const JUMP_VEL = -520;
+const MOVE_SPEED = 280;
+const FLOOR_RATIO = 0.72;
+
+let hero = { x:0, y:0, vx:0, vy:0, onGround:false, facing:1 };
+let particles = [];
+
+// --- Keys ---
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (gameState === 'playing' && (e.code === 'Enter' || e.code === 'Space')) {
+    checkDoorInteract();
+  }
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// --- Mobile controls ---
+document.getElementById('mob-left').addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowLeft']=true; });
+document.getElementById('mob-left').addEventListener('touchend', e => { e.preventDefault(); keys['ArrowLeft']=false; });
+document.getElementById('mob-right').addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowRight']=true; });
+document.getElementById('mob-right').addEventListener('touchend', e => { e.preventDefault(); keys['ArrowRight']=false; });
+document.getElementById('mob-jump').addEventListener('touchstart', e => { e.preventDefault(); doJump(); });
+
+// ---- Door positions (relative) ----
+function getDoorPositions() {
+  const floor = H * FLOOR_RATIO;
+  const dw = Math.max(80, W * 0.12);
+  const dh = dw * 1.6;
+  const leftX  = W * 0.22 - dw/2;
+  const rightX = W * 0.78 - dw/2;
+  const dy = floor - dh;
+  return {
+    left:  { x: leftX,  y: dy, w: dw, h: dh },
+    right: { x: rightX, y: dy, w: dw, h: dh }
+  };
+}
+
+function getQuestion() { return QUESTIONS[currentQ]; }
+function getCorrectDoor() {
+  // Randomly assign correct/incorrect to left/right each question
+  // deterministic: use question index
+  return (currentQ % 2 === 0) ? 'left' : 'right';
+}
+function getAnswerForDoor(side) {
+  const q = getQuestion();
+  const correctSide = getCorrectDoor();
+  if (side === correctSide) return { text: q[q.correct], correct: true };
+  const wrong = q.correct === 'a' ? 'b' : 'a';
+  return { text: q[wrong], correct: false };
+}
+
+// ============================================================
+// DRAW
+// ============================================================
+// Colors
+const COL = {
+  sky1: '#0d0d1a',
+  sky2: '#1a1a2e',
+  floor: '#1e2d3d',
+  floorEdge: '#2d4a6e',
+  wall: '#1a2744',
+  wallEdge: '#2d3f6b',
+  doorA: '#3b82f6',
+  doorB: '#f59e0b',
+  doorGlow: 'rgba(59,130,246,0.3)',
+  doorGlowB: 'rgba(245,158,11,0.3)',
+  heroBody: '#818cf8',
+  heroShade: '#6366f1',
+  heroEye: '#0d0d1a',
+  primary: '#e94560',
+  text: '#e2e8f0',
+  textMuted: '#64748b',
+  particle: ['#e94560','#4ade80','#fbbf24','#818cf8','#38bdf8']
+};
+
+let animTime = 0;
+let heroWalkFrame = 0;
+let heroWalkTimer = 0;
+const WALK_SPEED = 0.1;
+
+function drawBackground() {
+  // Sky gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H * FLOOR_RATIO);
+  grad.addColorStop(0, '#050510');
+  grad.addColorStop(1, '#0d1433');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars
+  ctx.save();
+  const t = animTime * 0.2;
+  for (let i = 0; i < 60; i++) {
+    const sx = (i * 137.508 + 50) % W;
+    const sy = (i * 97.3 + 20) % (H * FLOOR_RATIO * 0.9);
+    const size = (i % 3 === 0) ? 1.5 : 0.8;
+    const alpha = 0.3 + 0.3 * Math.sin(t + i * 0.5);
+    ctx.fillStyle = `rgba(200,220,255,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, size, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Floor
+  const floor = H * FLOOR_RATIO;
+  const fGrad = ctx.createLinearGradient(0, floor, 0, H);
+  fGrad.addColorStop(0, '#1e3a5f');
+  fGrad.addColorStop(0.3, '#152a47');
+  fGrad.addColorStop(1, '#0d1a2e');
+  ctx.fillStyle = fGrad;
+  ctx.fillRect(0, floor, W, H - floor);
+
+  // Floor edge highlight
+  ctx.fillStyle = '#3b6ea8';
+  ctx.fillRect(0, floor, W, 3);
+
+  // Floor tiles
+  ctx.save();
+  ctx.globalAlpha = 0.15;
+  ctx.strokeStyle = '#4a7fb5';
+  ctx.lineWidth = 1;
+  const tileW = 80;
+  for (let x = 0; x < W; x += tileW) {
+    ctx.beginPath();
+    ctx.moveTo(x, floor);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWall() {
+  const floor = H * FLOOR_RATIO;
+  const wallH = floor * 0.62;
+  const wallW = Math.min(W * 0.88, 900);
+  const wallX = (W - wallW) / 2;
+  const wallY = floor - wallH;
+
+  // Wall shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,50,0.6)';
+  ctx.shadowBlur = 30;
+
+  // Wall body
+  const wGrad = ctx.createLinearGradient(wallX, wallY, wallX, floor);
+  wGrad.addColorStop(0, '#1d2b52');
+  wGrad.addColorStop(1, '#111d3a');
+  ctx.fillStyle = wGrad;
+  roundRect(ctx, wallX, wallY, wallW, wallH, 8);
+  ctx.fill();
+  ctx.restore();
+
+  // Wall border
+  ctx.strokeStyle = '#2d3f6b';
+  ctx.lineWidth = 2;
+  roundRect(ctx, wallX, wallY, wallW, wallH, 8);
+  ctx.stroke();
+
+  // Wall top accent
+  ctx.fillStyle = '#3a508a';
+  roundRect(ctx, wallX, wallY, wallW, 6, { tl:8, tr:8, bl:0, br:0 });
+  ctx.fill();
+
+  // Brick pattern (subtle)
+  ctx.save();
+  ctx.clip(); // clip to wall bounds
+  ctx.beginPath(); roundRect(ctx, wallX, wallY, wallW, wallH, 8); ctx.clip();
+  ctx.globalAlpha = 0.07;
+  ctx.strokeStyle = '#7a9fd8';
+  ctx.lineWidth = 1;
+  const bh = 30;
+  for (let by = wallY; by < floor; by += bh) {
+    const offset = (Math.floor((by - wallY) / bh) % 2) * 40;
+    for (let bx = wallX + offset; bx < wallX + wallW; bx += 80) {
+      ctx.strokeRect(bx, by, 80, bh);
+    }
+  }
+  ctx.restore();
+
+  return { wallX, wallY, wallW, wallH };
+}
+
+function drawQuestion(wallBounds) {
+  const q = getQuestion();
+  const { wallX, wallY, wallW, wallH } = wallBounds;
+
+  // Question mark icon
+  const cx = W / 2;
+  const iconY = wallY + wallH * 0.15;
+  ctx.fillStyle = '#e94560';
+  ctx.font = `bold ${Math.max(20,wallH*0.13)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText('?', cx, iconY + wallH*0.05);
+
+  // Question text
+  const fontSize = Math.max(12, Math.min(18, wallW / 40));
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = `600 ${fontSize}px Inter`;
+  ctx.textAlign = 'center';
+
+  const maxWidth = wallW * 0.78;
+  const lines = wrapText(ctx, q.q, maxWidth);
+  const lineH = fontSize * 1.5;
+  const textY = wallY + wallH * 0.32;
+
+  lines.forEach((line, i) => {
+    ctx.fillText(line, cx, textY + i * lineH);
+  });
+
+  // Divider
+  ctx.fillStyle = 'rgba(232,69,96,0.3)';
+  const divY = textY + lines.length * lineH + 8;
+  ctx.fillRect(cx - 60, divY, 120, 2);
+}
+
+function drawDoors() {
+  const doors = getDoorPositions();
+  const correctSide = getCorrectDoor();
+  const floor = H * FLOOR_RATIO;
+
+  ['left', 'right'].forEach(side => {
+    const d = doors[side];
+    const ans = getAnswerForDoor(side);
+    const col = side === 'left' ? COL.doorA : COL.doorB;
+    const glow = side === 'left' ? COL.doorGlow : COL.doorGlowB;
+    const letterLabel = side === 'left' ? 'A' : 'B';
+
+    // Pulse glow
+    const pulse = 0.5 + 0.5 * Math.sin(animTime * 2 + (side === 'left' ? 0 : Math.PI));
+    ctx.save();
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 20 + 10 * pulse;
+
+    // Door frame
+    ctx.fillStyle = col.replace(/[\d.]+\)$/, '0.15)') || 'rgba(59,130,246,0.15)';
+    roundRect(ctx, d.x - 4, d.y - 4, d.w + 8, d.h + 8, 10);
+    ctx.fill();
+
+    // Door body
+    const dGrad = ctx.createLinearGradient(d.x, d.y, d.x + d.w, d.y + d.h);
+    dGrad.addColorStop(0, hexAlpha(col, 0.35));
+    dGrad.addColorStop(1, hexAlpha(col, 0.15));
+    ctx.fillStyle = dGrad;
+    roundRect(ctx, d.x, d.y, d.w, d.h, 8);
+    ctx.fill();
+
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    roundRect(ctx, d.x, d.y, d.w, d.h, 8);
+    ctx.stroke();
+    ctx.restore();
+
+    // Door letter label
+    ctx.fillStyle = col;
+    ctx.font = `bold ${Math.min(32,d.w*0.35)}px 'Press Start 2P'`;
+    ctx.textAlign = 'center';
+    ctx.fillText(letterLabel, d.x + d.w/2, d.y + d.h*0.2);
+
+    // Answer text (wrapped)
+    const textSize = Math.max(10, Math.min(13, d.w / 10));
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `600 ${textSize}px Inter`;
+    const lines = wrapText(ctx, ans.text, d.w * 0.85);
+    const lineH = textSize * 1.45;
+    const textStartY = d.y + d.h * 0.35;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, d.x + d.w/2, textStartY + i * lineH);
+    });
+
+    // Hint: "нажми Enter / кликни"
+    ctx.fillStyle = hexAlpha(col, 0.7);
+    ctx.font = `${Math.max(9,textSize-2)}px Inter`;
+    ctx.fillText('↩ Enter / клик', d.x + d.w/2, d.y + d.h - 12);
+
+    // Door knob
+    ctx.fillStyle = col;
+    const knobX = (side === 'left') ? d.x + d.w - 14 : d.x + 14;
+    const knobY = d.y + d.h * 0.52;
+    ctx.beginPath();
+    ctx.arc(knobX, knobY, 5, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function drawHero(dt) {
+  const floor = H * FLOOR_RATIO;
+  // Walk animation
+  if (Math.abs(hero.vx) > 10 && hero.onGround) {
+    heroWalkTimer += dt;
+    if (heroWalkTimer >= WALK_SPEED) {
+      heroWalkTimer = 0;
+      heroWalkFrame = (heroWalkFrame + 1) % 4;
+    }
+  } else {
+    heroWalkFrame = 0;
+    heroWalkTimer = 0;
+  }
+
+  const hx = hero.x;
+  const hy = hero.y;
+  const hw = HERO_W;
+  const hh = HERO_H;
+  const cx = hx + hw/2;
+
+  ctx.save();
+  // Flip based on direction
+  if (hero.facing < 0) {
+    ctx.translate(cx * 2, 0);
+    ctx.scale(-1, 1);
+  }
+
+  const legOffset = hero.onGround ? [0,4,-4,0][heroWalkFrame] : 0;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(cx, floor + 2, hw*0.5, 4, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = '#4b5563';
+  ctx.beginPath(); roundRect(ctx, hx+4, hy+hh*0.6, hw*0.33, hh*0.4, 3); ctx.fill();
+  ctx.beginPath(); roundRect(ctx, hx+hw*0.54, hy+hh*0.6+legOffset, hw*0.33, hh*0.4, 3); ctx.fill();
+  // Boots
+  ctx.fillStyle = '#374151';
+  ctx.fillRect(hx+2, hy+hh*0.88, hw*0.38, hh*0.12);
+  ctx.fillRect(hx+hw*0.52, hy+hh*0.88+legOffset*0.4, hw*0.38, hh*0.12);
+
+  // Body
+  const bodyGrad = ctx.createLinearGradient(hx, hy, hx+hw, hy+hh*0.6);
+  bodyGrad.addColorStop(0, '#818cf8');
+  bodyGrad.addColorStop(1, '#6366f1');
+  ctx.fillStyle = bodyGrad;
+  roundRect(ctx, hx+2, hy+hh*0.28, hw-4, hh*0.35, 4);
+  ctx.fill();
+
+  // Emblem
+  ctx.fillStyle = '#e94560';
+  roundRect(ctx, cx-6, hy+hh*0.32, 12, 14, 2);
+  ctx.fill();
+  ctx.fillStyle = 'white';
+  ctx.font = `bold ${Math.max(7,hw*0.2)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText('₸', cx, hy+hh*0.44);
+
+  // Arms
+  const armSwing = hero.onGround ? Math.sin(animTime * 8) * 6 : 0;
+  ctx.fillStyle = '#818cf8';
+  ctx.fillRect(hx-4, hy+hh*0.3+armSwing, 8, hh*0.28);
+  ctx.fillRect(hx+hw-4, hy+hh*0.3-armSwing, 8, hh*0.28);
+
+  // Head
+  const headGrad = ctx.createLinearGradient(hx+4, hy, hx+hw-4, hy+hh*0.28);
+  headGrad.addColorStop(0, '#93c5fd');
+  headGrad.addColorStop(1, '#818cf8');
+  ctx.fillStyle = headGrad;
+  roundRect(ctx, hx+4, hy, hw-8, hh*0.3, 6);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(hx+8, hy+hh*0.1, 5, 6);
+  ctx.fillRect(hx+hw-13, hy+hh*0.1, 5, 6);
+  // Eye shine
+  ctx.fillStyle = 'white';
+  ctx.fillRect(hx+9, hy+hh*0.1+1, 2, 2);
+  ctx.fillRect(hx+hw-12, hy+hh*0.1+1, 2, 2);
+
+  // Smile
+  ctx.strokeStyle = '#0d0d1a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, hy+hh*0.2, 5, 0.1, Math.PI-0.1);
+  ctx.stroke();
+
+  // Sword
+  ctx.fillStyle = '#fcd34d';
+  const swordX = hx+hw+2;
+  ctx.fillRect(swordX, hy+hh*0.15, 4, hh*0.32);
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillRect(swordX-4, hy+hh*0.26, 12, 4);
+
+  ctx.restore();
+}
+
+function drawParticles(dt) {
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 300 * dt;
+    p.life -= dt;
+    const a = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+    ctx.restore();
+  }
+}
+
+function spawnParticles(x, y, success) {
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 80 + Math.random() * 200;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 100,
+      life: 0.6 + Math.random() * 0.5,
+      maxLife: 1.1,
+      size: 4 + Math.random() * 6,
+      color: success
+        ? COL.particle[Math.floor(Math.random() * COL.particle.length)]
+        : '#f87171'
+    });
+  }
+}
+
+// ============================================================
+// GAME LOGIC
+// ============================================================
+let lastTime = 0;
+let feedbackTimer = 0;
+let awaitingNext = false;
+let doorBlocked = false;
+
+function update(dt) {
+  if (gameState !== 'playing') return;
+  if (doorBlocked) return;
+
+  animTime += dt;
+
+  const floor = H * FLOOR_RATIO;
+
+  // Input
+  let moving = false;
+  if (keys['ArrowLeft'] || keys['KeyA']) {
+    hero.vx = -MOVE_SPEED;
+    hero.facing = -1;
+    moving = true;
+  } else if (keys['ArrowRight'] || keys['KeyD']) {
+    hero.vx = MOVE_SPEED;
+    hero.facing = 1;
+    moving = true;
+  } else {
+    hero.vx *= 0.82;
+    if (Math.abs(hero.vx) < 2) hero.vx = 0;
+  }
+
+  if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && hero.onGround) {
+    doJump();
+  }
+
+  // Gravity
+  hero.vy += GRAVITY * dt;
+  hero.x += hero.vx * dt;
+  hero.y += hero.vy * dt;
+
+  // Floor collision
+  const groundY = floor - HERO_H;
+  if (hero.y >= groundY) {
+    hero.y = groundY;
+    hero.vy = 0;
+    hero.onGround = true;
+  } else {
+    hero.onGround = false;
+  }
+
+  // Clamp X
+  hero.x = Math.max(0, Math.min(W - HERO_W, hero.x));
+
+  // Auto-walk hint: glow doors when hero near
+  checkDoorProximity();
+}
+
+function doJump() {
+  if (hero.onGround) {
+    hero.vy = JUMP_VEL;
+    hero.onGround = false;
+  }
+}
+
+function checkDoorProximity() {
+  // Auto-enter door if hero walks into it (x overlaps, on ground)
+  const doors = getDoorPositions();
+  const floor = H * FLOOR_RATIO;
+  ['left','right'].forEach(side => {
+    const d = doors[side];
+    const hRight = hero.x + HERO_W;
+    const hLeft  = hero.x;
+    const hBottom= hero.y + HERO_H;
+    const overlapX = hRight > d.x + 8 && hLeft < d.x + d.w - 8;
+    const onFloor  = hBottom >= floor - 5;
+    if (overlapX && onFloor && !doorBlocked) {
+      enterDoor(side);
+    }
+  });
+}
+
+function checkDoorInteract() {
+  if (doorBlocked) return;
+  const doors = getDoorPositions();
+  ['left','right'].forEach(side => {
+    const d = doors[side];
+    const hRight = hero.x + HERO_W;
+    const hLeft  = hero.x;
+    const distX  = Math.min(Math.abs(hero.x - (d.x + d.w/2)), 150);
+    if (distX < 200 && !doorBlocked) {
+      // Choose nearer door
+    }
+  });
+  // Enter whichever door the hero is closer to
+  const dL = getDoorPositions().left;
+  const dR = getDoorPositions().right;
+  const distL = Math.abs(hero.x + HERO_W/2 - (dL.x + dL.w/2));
+  const distR = Math.abs(hero.x + HERO_W/2 - (dR.x + dR.w/2));
+  enterDoor(distL < distR ? 'left' : 'right');
+}
+
+function enterDoor(side) {
+  if (doorBlocked) return;
+  doorBlocked = true;
+  const ans = getAnswerForDoor(side);
+
+  if (ans.correct) {
+    score++;
+    showFeedback(true, '✅', 'Правильно!');
+    spawnParticles(hero.x + HERO_W/2, hero.y + HERO_H/2, true);
+    playBeep(true);
+    setTimeout(() => {
+      currentQ++;
+      if (currentQ >= QUESTIONS.length) {
+        showWin();
+      } else {
+        resetHero();
+        hideFeedback();
+        showExplanation(ans.text, true, QUESTIONS[currentQ-1].explain);
+        doorBlocked = false;
+      }
+    }, 1200);
+  } else {
+    showFeedback(false, '❌', 'Неверно! Герой погиб...');
+    spawnParticles(hero.x + HERO_W/2, hero.y + HERO_H/2, false);
+    playBeep(false);
+    setTimeout(() => {
+      showGameOver(QUESTIONS[currentQ].explain, getAnswerForDoor(getCorrectDoor()).text);
+    }, 1400);
+  }
+}
+
+function resetHero() {
+  const floor = H * FLOOR_RATIO;
+  hero.x = W / 2 - HERO_W / 2;
+  hero.y = floor - HERO_H;
+  hero.vx = 0;
+  hero.vy = 0;
+  hero.onGround = true;
+  hero.facing = 1;
+}
+
+// ============================================================
+// FEEDBACK & SCREENS
+// ============================================================
+function showFeedback(correct, icon, text) {
+  const fb = document.getElementById('feedback');
+  document.getElementById('fb-icon').textContent = icon;
+  document.getElementById('fb-text').textContent = text;
+  document.getElementById('fb-text').style.color = correct ? '#4ade80' : '#f87171';
+  fb.classList.add('show');
+}
+function hideFeedback() {
+  document.getElementById('feedback').classList.remove('show');
+}
+
+function showExplanation(answer, correct, explain) {
+  const el = document.getElementById('explanation');
+  el.classList.add('visible');
+  document.getElementById('exp-text').textContent = explain;
+  setTimeout(() => el.classList.remove('visible'), 3500);
+}
+
+function showGameOver(explain, correctAnswer) {
+  gameState = 'gameover';
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('gameover-msg').innerHTML =
+    `<strong>Правильный ответ:</strong><br>"${correctAnswer}"<br><br><em>${explain}</em>`;
+  document.getElementById('screen-gameover').classList.remove('hidden');
+  hideFeedback();
+}
+
+function showWin() {
+  gameState = 'win';
+  document.getElementById('hud').classList.add('hidden');
+  hideFeedback();
+  document.getElementById('win-score').textContent = `Результат: ${score}/${QUESTIONS.length} 🎓`;
+  document.getElementById('screen-win').classList.remove('hidden');
+  launchConfetti();
+  playWinSound();
+}
+
+function startGame() {
+  currentQ = 0;
+  score = 0;
+  particles = [];
+  doorBlocked = false;
+  gameState = 'playing';
+  resetHero();
+  updateHUD();
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('screen-start').classList.add('hidden');
+  document.getElementById('screen-gameover').classList.add('hidden');
+  document.getElementById('screen-win').classList.add('hidden');
+  hideFeedback();
+  document.getElementById('explanation').classList.remove('visible');
+}
+
+function updateHUD() {
+  document.getElementById('hud-qnum').textContent = `${currentQ+1}/${QUESTIONS.length}`;
+}
+
+// ============================================================
+// CANVAS CLICK FOR DOORS
+// ============================================================
+canvas.addEventListener('click', e => {
+  if (gameState !== 'playing' || doorBlocked) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const doors = getDoorPositions();
+  ['left','right'].forEach(side => {
+    const d = doors[side];
+    if (mx >= d.x && mx <= d.x+d.w && my >= d.y && my <= d.y+d.h) {
+      enterDoor(side);
+    }
+  });
+});
+
+// ============================================================
+// RENDER LOOP
+// ============================================================
+function drawScene(dt = 0) {
+  ctx.clearRect(0,0,W,H);
+  drawBackground();
+  const wb = drawWall();
+  drawQuestion(wb);
+  drawDoors();
+  drawParticles(dt);
+  drawHero(dt);
+  if (gameState === 'playing') updateHUD();
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+  if (gameState === 'playing') {
+    update(dt);
+    drawScene(dt);
+  } else if (gameState === 'start' || gameState === 'gameover') {
+    // Animate background on start screen
+    animTime += dt;
+    drawScene(0);
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const container = document.getElementById('confetti');
+  container.innerHTML = '';
+  const colors = ['#e94560','#4ade80','#fbbf24','#818cf8','#38bdf8','#f472b6'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random()*100}%;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      width: ${6+Math.random()*8}px;
+      height: ${6+Math.random()*8}px;
+      border-radius: ${Math.random()>0.5?'50%':'2px'};
+      animation: confetti-fall ${1.5+Math.random()*2}s ${Math.random()*1}s linear forwards;
+    `;
+    container.appendChild(el);
+  }
+}
+
+// ============================================================
+// AUDIO (Web Audio API - procedural)
+// ============================================================
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playBeep(success) {
+  try {
+    const ac = getAudio();
+    if (ac.state === 'suspended') ac.resume();
+    if (success) {
+      // Happy arpeggio
+      [523, 659, 784].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, ac.currentTime + i*0.08);
+        gain.gain.linearRampToValueAtTime(0.2, ac.currentTime + i*0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i*0.08 + 0.2);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(ac.currentTime + i*0.08);
+        osc.stop(ac.currentTime + i*0.08 + 0.25);
+      });
+    } else {
+      // Sad descend
+      [300, 220, 180].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, ac.currentTime + i*0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i*0.12 + 0.25);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(ac.currentTime + i*0.12);
+        osc.stop(ac.currentTime + i*0.12 + 0.3);
+      });
+    }
+  } catch(e) {}
+}
+function playWinSound() {
+  try {
+    const ac = getAudio();
+    if (ac.state === 'suspended') ac.resume();
+    const melody = [523,659,784,1047,784,1047,1319];
+    melody.forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, ac.currentTime + i*0.12);
+      gain.gain.linearRampToValueAtTime(0.22, ac.currentTime + i*0.12 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i*0.12 + 0.28);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(ac.currentTime + i*0.12);
+      osc.stop(ac.currentTime + i*0.12 + 0.3);
+    });
+  } catch(e) {}
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function roundRect(ctx, x, y, w, h, r) {
+  if (typeof r === 'number') r = { tl:r, tr:r, br:r, bl:r };
+  ctx.beginPath();
+  ctx.moveTo(x + r.tl, y);
+  ctx.lineTo(x + w - r.tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+  ctx.lineTo(x + w, y + h - r.br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+  ctx.lineTo(x + r.bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+  ctx.lineTo(x, y + r.tl);
+  ctx.quadraticCurveTo(x, y, x + r.tl, y);
+  ctx.closePath();
+}
+function wrapText(ctx, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const word of words) {
+    const test = cur ? cur + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = word;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function hexAlpha(hex, alpha) {
+  // parse #rrggbb and return rgba
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ============================================================
+// BUTTON WIRING
+// ============================================================
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-play-again').addEventListener('click', startGame);
+
+// Start render loop immediately (shows animated background on start screen)
+requestAnimationFrame(ts => { lastTime = ts; requestAnimationFrame(gameLoop); });
+</script>
+</body>
+</html>
